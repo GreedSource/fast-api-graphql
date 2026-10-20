@@ -88,6 +88,80 @@ Dominios GraphQL registrados actualmente:
 - `hello`, `auth`, `users`, `roles`, `modules`, `actions`, `permission`
 - `projects`, `project_members`, `tasks`, `audit_logs`
 
+## Principios SOLID y Clean Code
+
+Aplica estos principios como criterios prácticos para mantener el código fácil de
+entender, probar y cambiar. No agregues capas, clases, interfaces o patrones solo
+para demostrar que se cumple un principio.
+
+### Responsabilidades y dependencias
+
+- **Responsabilidad única (SRP):** cada módulo debe tener un motivo principal
+  para cambiar. Los resolvers traducen la operación GraphQL y delegan; los
+  servicios contienen reglas de negocio y coordinación; los repositorios
+  encapsulan persistencia; los DTOs validan y representan datos; los helpers y
+  adapters resuelven tareas transversales o de integración.
+- Mantén las dependencias en dirección a la lógica de dominio: los servicios
+  pueden usar repositorios y políticas, pero los repositorios no deben depender
+  de resolvers ni de servicios. Evita consultas SQL y reglas de negocio en
+  resolvers.
+- **Inversión de dependencias (DIP):** cuando una política de negocio dependa de
+  una integración variable o difícil de probar, utiliza un contrato pequeño y
+  pásalo mediante el mecanismo existente. No crees interfaces para una única
+  implementación estable si no mejoran pruebas o sustitución.
+- Mantén dependencias explícitas. Evita estado global mutable y no almacenes
+  datos de una request en singletons, factories compartidas o instancias
+  reutilizadas entre requests.
+
+### Evolución segura
+
+- **Abierto/cerrado (OCP):** ante variaciones reales de una política, extiende
+  el seam existente (por ejemplo, Strategy/Factory para políticas de permisos)
+  en vez de acumular condiciones en varios callers. Para un caso único,
+  prefiere una solución directa antes que una abstracción especulativa.
+- **Sustitución de Liskov (LSP):** implementaciones intercambiables deben
+  respetar el contrato, los tipos, los errores y las garantías de async de la
+  abstracción. No cambies silenciosamente el significado de un resultado ni
+  devuelvas valores de éxito para ocultar fallos.
+- **Segregación de interfaces (ISP):** contratos y parámetros deben exponer
+  solo las operaciones que necesita cada consumidor. Prefiere contratos
+  pequeños y cohesivos a clases base o servicios con métodos no relacionados.
+- Reutiliza `Protocol`, Strategy, Adapter u otros patrones existentes cuando
+  haya una necesidad comprobable de sustitución, aislamiento o variación; no
+  los introduzcas únicamente por uniformidad.
+
+### Claridad y manejo de errores
+
+- Usa nombres que expresen el dominio y la intención. Mantén las funciones
+  enfocadas y con entradas/salidas claras; extrae helpers cuando nombren una
+  operación significativa, no solo para reducir líneas.
+- Prefiere flujo lineal y guard clauses a anidamiento profundo. Evita duplicar
+  validaciones que ya pertenecen a un límite bien definido, sin omitir
+  validaciones de seguridad, autorización o integridad.
+- Conserva tipos explícitos en contratos públicos y límites entre capas.
+  Aprovecha los tipos de Pydantic, SQLAlchemy y GraphQL; evita `Any`, casts o
+  conversiones permisivas cuando sea posible expresar el dato correctamente.
+- Captura excepciones solo cuando la capa pueda recuperarse o añadir contexto
+  útil. Usa los errores de dominio/GraphQL establecidos, registra fallos de
+  infraestructura con contexto y vuelve a propagar los errores que no puedas
+  manejar. No uses `except` amplio, valores por defecto silenciosos ni
+  respuestas que parezcan exitosas después de un fallo.
+- Mantén las operaciones de I/O no bloqueantes en los flujos async existentes.
+  No bloquees el event loop con I/O síncrono ni ocultes trabajo de base de
+  datos, Redis o correo detrás de llamadas aparentemente síncronas.
+
+### Pruebas como parte del diseño
+
+- Diseña servicios y políticas para que las reglas de negocio puedan probarse
+  sin levantar PostgreSQL, Redis ni el servidor HTTP cuando no sea necesario.
+  Usa los mocks/fakes y fixtures del proyecto en los límites de infraestructura.
+- Prueba comportamiento observable: resultados, errores, autorización y efectos
+  laterales relevantes; evita acoplar tests a detalles internos de
+  implementación.
+- Para toda lógica ejecutable nueva o modificada, aplica además la
+  [Regla Obligatoria de Pruebas Unitarias](#regla-obligatoria-de-pruebas-unitarias)
+  de esta guía.
+
 ## Cómo Extender Funcionalidad
 
 Si agregas un nuevo dominio de GraphQL:
