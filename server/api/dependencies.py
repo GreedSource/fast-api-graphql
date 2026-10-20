@@ -7,7 +7,7 @@ from server.enums.http_error_code_enum import HTTPErrorCode
 from server.helpers.custom_graphql_exception_helper import CustomGraphQLExceptionHelper
 from server.services.user_service import UserService
 from server.utils.auth_utils import verify_token
-from server.utils.permission_utils import has_permission
+from server.utils.permission_utils import get_user_permissions, has_permission
 
 
 async def get_current_user(request: Request) -> dict:
@@ -25,7 +25,7 @@ async def get_current_user(request: Request) -> dict:
 
 def require_rest_permission(module: str, action: str) -> Callable:
     async def dependency(current_user: dict = Depends(get_current_user)) -> dict:
-        permissions = current_user.get("role", {}).get("permissions", [])
+        permissions = get_user_permissions(current_user)
         if not has_permission(permissions, module, action):
             raise CustomGraphQLExceptionHelper(
                 f"Permiso denegado: se requiere {module}:{action}", HTTPErrorCode.FORBIDDEN

@@ -1,4 +1,8 @@
+import pytest
+
+from server.helpers.custom_graphql_exception_helper import CustomGraphQLExceptionHelper
 from server.utils.permission_utils import (
+    get_user_permissions,
     has_permission,
     normalize_permission,
     permission_set,
@@ -46,3 +50,23 @@ def test_permission_set_normalizes_mixed_permission_inputs():
 def test_has_permission_matches_case_and_whitespace_insensitively():
     assert has_permission([{"type": " Users ", "action": " Read "}], "users", "read") is True
     assert has_permission(["tasks.update"], "tasks", "delete") is False
+
+
+def test_get_user_permissions_returns_role_permissions():
+    permissions = [{"type": "users", "action": "read"}]
+
+    assert get_user_permissions({"role": {"permissions": permissions}}) == permissions
+
+
+def test_get_user_permissions_rejects_missing_user():
+    with pytest.raises(CustomGraphQLExceptionHelper) as exc_info:
+        get_user_permissions(None)
+
+    assert exc_info.value.status_code == 401
+
+
+def test_get_user_permissions_rejects_user_without_role():
+    with pytest.raises(CustomGraphQLExceptionHelper) as exc_info:
+        get_user_permissions({"role": None})
+
+    assert exc_info.value.status_code == 403

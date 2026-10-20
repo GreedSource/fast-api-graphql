@@ -1,7 +1,21 @@
 from collections.abc import Iterable
 from typing import Any
 
+from server.enums.http_error_code_enum import HTTPErrorCode
+from server.helpers.custom_graphql_exception_helper import CustomGraphQLExceptionHelper
+
 PermissionInput = dict[str, Any] | str
+
+
+def get_user_permissions(user: dict | None) -> list[PermissionInput]:
+    if not user:
+        raise CustomGraphQLExceptionHelper("Usuario no autenticado", HTTPErrorCode.UNAUTHORIZED)
+
+    role = user.get("role")
+    if not role:
+        raise CustomGraphQLExceptionHelper("El usuario no tiene un rol asignado", HTTPErrorCode.FORBIDDEN)
+
+    return role.get("permissions", [])
 
 
 def normalize_permission(permission: PermissionInput) -> dict[str, str] | None:

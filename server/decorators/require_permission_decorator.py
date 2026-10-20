@@ -4,7 +4,7 @@ from typing import List, Union
 from server.enums.http_error_code_enum import HTTPErrorCode
 from server.helpers.custom_graphql_exception_helper import CustomGraphQLExceptionHelper
 from server.strategies.permission_check_strategy import PermissionCheckMode, PermissionCheckStrategyFactory
-from server.utils.permission_utils import has_permission
+from server.utils.permission_utils import get_user_permissions, has_permission
 
 
 def require_permission(type: str, action: str):
@@ -24,20 +24,7 @@ def require_permission(type: str, action: str):
         @wraps(resolver)
         async def wrapper(self, parent, info, *args, **kwargs):
             current_user = info.context.get("current_user")
-
-            if not current_user:
-                raise CustomGraphQLExceptionHelper(
-                    "Usuario no autenticado",
-                    HTTPErrorCode.UNAUTHORIZED,
-                )
-            role = current_user.get("role")
-            if not role:
-                raise CustomGraphQLExceptionHelper(
-                    "El usuario no tiene un rol asignado",
-                    HTTPErrorCode.FORBIDDEN,
-                )
-
-            permissions = role.get("permissions", [])
+            permissions = get_user_permissions(current_user)
 
             if not has_permission(permissions, type, action):
                 raise CustomGraphQLExceptionHelper(
@@ -83,21 +70,7 @@ def require_permissions(
         @wraps(resolver)
         async def wrapper(self, parent, info, *args, **kwargs):
             current_user = info.context.get("current_user")
-
-            if not current_user:
-                raise CustomGraphQLExceptionHelper(
-                    "Usuario no autenticado",
-                    HTTPErrorCode.UNAUTHORIZED,
-                )
-
-            role = current_user.get("role")
-            if not role:
-                raise CustomGraphQLExceptionHelper(
-                    "El usuario no tiene un rol asignado",
-                    HTTPErrorCode.FORBIDDEN,
-                )
-
-            user_permissions = role.get("permissions", [])
+            user_permissions = get_user_permissions(current_user)
             is_allowed = strategy.is_allowed(user_permissions, permissions)
 
             if normalized_mode == PermissionCheckMode.ANY:
