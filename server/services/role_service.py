@@ -15,8 +15,9 @@ from server.repositories.role_repository import RoleRepository
 
 @singleton
 class RoleService:
-    def __init__(self):
-        self.__repository = RoleRepository()
+    def __init__(self, backend: str | None = None):
+        self.__backend = backend
+        self.__repository = RoleRepository(backend=backend)
         LoggerHelper.info("RoleService initialized")
 
     # -----------------

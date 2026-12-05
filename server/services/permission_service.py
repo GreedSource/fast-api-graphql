@@ -12,10 +12,11 @@ from server.services.module_service import ModuleService
 
 @singleton
 class PermissionService:
-    def __init__(self):
-        self.__permission_repo = PermissionRepository()
-        self.__module_service = ModuleService()
-        self.__action_service = ActionService()
+    def __init__(self, backend: str | None = None):
+        self.__backend = backend
+        self.__permission_repo = PermissionRepository(backend=backend)
+        self.__module_service = ModuleService(backend=backend)
+        self.__action_service = ActionService(backend=backend)
 
     async def create(self, payload: CreatePermissionModel):
         module = await self.__module_service.find_by_id(payload.module_id)

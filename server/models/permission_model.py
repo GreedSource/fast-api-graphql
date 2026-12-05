@@ -22,17 +22,15 @@ class PermissionItemModel(BaseModel):
         if value is None:
             return value
 
-        # If it's already an ObjectId → convert to str
         if isinstance(value, ObjectId):
             return str(value)
 
-        # If it's a string → validate
         if isinstance(value, str):
-            if not ObjectId.is_valid(value):
-                raise ValueError("Must be a valid MongoDB ObjectId (24 hex characters)")
-            return value
+            if not value.strip():
+                raise ValueError("Identifier must not be empty")
+            return value.strip()
 
-        raise TypeError("Invalid type for ObjectId field")
+        raise TypeError("Invalid identifier type")
 
 
 class CreatePermissionModel(BaseModel):
@@ -43,11 +41,9 @@ class CreatePermissionModel(BaseModel):
     @field_validator("module_id", "action_id")
     @classmethod
     def validate_object_id(cls, value: str, info: ValidationInfo) -> str:
-        if not ObjectId.is_valid(value):
-            raise CustomGraphQLExceptionHelper(
-                f"{info.field_name}: Must be a valid MongoDB ObjectId (24 hex characters)"
-            )
-        return value
+        if not isinstance(value, str) or not value.strip():
+            raise CustomGraphQLExceptionHelper(f"{info.field_name}: identifier must not be empty")
+        return value.strip()
 
 
 # Crear un modelo que sea una lista de PermissionItemModel

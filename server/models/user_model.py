@@ -1,7 +1,6 @@
 import re
 from typing import List, Optional
 
-from gridfs.grid_file import ObjectId
 from pydantic import (
     BaseModel,
     EmailStr,
@@ -98,7 +97,7 @@ class UpdateUserModel(BaseModel):
     def validate_role_id(cls, value):
         if value is None:
             return value
-        if not ObjectId.is_valid(value):
+        if not isinstance(value, str) or not value.strip():
             raise CustomGraphQLExceptionHelper("roleId not valid.")
         return value
 
@@ -116,9 +115,9 @@ class UserItemModel(BaseModel):
 
     @field_validator("id", mode="before")
     def validate_id(cls, v, info: ValidationInfo):
-        if not ObjectId.is_valid(v):
+        if not isinstance(v, str) or not v.strip():
             raise CustomGraphQLExceptionHelper(f"{info.field_name} not valid.")
-        return str(v)
+        return v.strip()
 
     model_config = {
         "populate_by_name": True  # permite pasar 'id' o '_id' al instanciar

@@ -225,6 +225,22 @@ class MongoHelper:
                 HTTPErrorCode.BAD_REQUEST,
             )
 
+    async def delete_many(
+        self,
+        collection_name: str,
+        filter_: Dict[str, Any],
+        **kwargs,
+    ):
+        collection = self.get_collection(collection_name)
+
+        try:
+            return await collection.delete_many(filter_, **kwargs)
+        except PyMongoError as e:
+            raise CustomGraphQLExceptionHelper(
+                f"Error al eliminar documentos: {e}",
+                HTTPErrorCode.BAD_REQUEST,
+            )
+
     # --------------------------------------------------
     # Aggregation
     # --------------------------------------------------

@@ -10,8 +10,9 @@ from server.repositories.module_repository import ModuleRepository
 
 @singleton
 class ModuleService:
-    def __init__(self):
-        self.__repository = ModuleRepository()
+    def __init__(self, backend: str | None = None):
+        self.__backend = backend
+        self.__repository = ModuleRepository(backend=backend)
 
     async def create(self, payload: CreateModuleModel):
         inserted_id = await self.__repository.create(payload.model_dump())

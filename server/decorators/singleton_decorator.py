@@ -10,8 +10,9 @@ def singleton(cls):
 
     @wraps(cls)
     def wrapper(*args, **kwargs):
-        if cls not in instances:
-            instances[cls] = cls(*args, **kwargs)
-        return instances[cls]
+        key = (cls, args, tuple(sorted(kwargs.items())))
+        if key not in instances:
+            instances[key] = cls(*args, **kwargs)
+        return instances[key]
 
     return wrapper

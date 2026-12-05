@@ -21,8 +21,9 @@ from server.utils.auth_utils import (
 
 @singleton
 class AuthService:
-    def __init__(self):
-        self.__repository = UserRepository()
+    def __init__(self, backend: str | None = None):
+        self.__backend = backend
+        self.__repository = UserRepository(backend=backend)
 
         self.__mail_helper = MailHelper()
         self.__template_helper = TemplateHelper()

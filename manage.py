@@ -7,13 +7,24 @@ from server.helpers.logger_helper import LoggerHelper
 
 
 async def _run_migrate():
-    from server.db.migrations import run_migrations
+    if settings.SQL_ENABLED:
+        from server.services.sql.database_service import SQLDatabaseService
 
-    db = get_mongo_db()
-    await run_migrations(db)
+        await SQLDatabaseService().create_schema()
+        LoggerHelper.success("Esquema SQL inicializado.")
+
+    if settings.MONGODB_ENABLED:
+        from server.db.migrations import run_migrations
+
+        db = get_mongo_db()
+        await run_migrations(db)
 
 
 async def _run_seed_users():
+    if not settings.MONGODB_ENABLED:
+        LoggerHelper.warning("seed-users no está implementado para SQL en esta demo.")
+        return
+
     from server.db.seeders import seed_users
 
     db = get_mongo_db()
@@ -21,6 +32,10 @@ async def _run_seed_users():
 
 
 async def _run_seed_modules():
+    if not settings.MONGODB_ENABLED:
+        LoggerHelper.warning("seed-modules no está implementado para SQL en esta demo.")
+        return
+
     from server.db.seeders import seed_modules
 
     db = get_mongo_db()
@@ -28,6 +43,10 @@ async def _run_seed_modules():
 
 
 async def _run_seed_actions():
+    if not settings.MONGODB_ENABLED:
+        LoggerHelper.warning("seed-actions no está implementado para SQL en esta demo.")
+        return
+
     from server.db.seeders import seed_actions
 
     db = get_mongo_db()
@@ -35,6 +54,10 @@ async def _run_seed_actions():
 
 
 async def _run_seed_permissions():
+    if not settings.MONGODB_ENABLED:
+        LoggerHelper.warning("seed-permissions no está implementado para SQL en esta demo.")
+        return
+
     from server.db.seeders import seed_permissions
 
     db = get_mongo_db()
@@ -42,6 +65,10 @@ async def _run_seed_permissions():
 
 
 async def _run_seed_roles():
+    if not settings.MONGODB_ENABLED:
+        LoggerHelper.warning("seed-roles no está implementado para SQL en esta demo.")
+        return
+
     from server.db.seeders import seed_roles
 
     db = get_mongo_db()
@@ -49,6 +76,10 @@ async def _run_seed_roles():
 
 
 async def _run_seed_all():
+    if not settings.MONGODB_ENABLED:
+        LoggerHelper.warning("seed-all no está implementado para SQL en esta demo.")
+        return
+
     if not settings.RUN_SEEDERS:
         LoggerHelper.info("RUN_SEEDERS=false, semilla global omitida.")
         return
@@ -60,11 +91,19 @@ async def _run_seed_all():
 
 
 async def _run_status():
-    db = get_mongo_db()
-    migrations = await db["migrations"].find({}).to_list(length=100)
-    LoggerHelper.info("Migraciones aplicadas:")
-    for m in migrations:
-        LoggerHelper.info(f"- {m.get('name')} @ {m.get('applied_at')}")
+    LoggerHelper.info(f"MONGODB_ENABLED={settings.MONGODB_ENABLED}")
+    LoggerHelper.info(f"SQL_ENABLED={settings.SQL_ENABLED}")
+    LoggerHelper.info(f"DEFAULT_DATABASE_BACKEND={settings.DEFAULT_DATABASE_BACKEND}")
+
+    if settings.SQL_ENABLED:
+        LoggerHelper.info(f"SQLALCHEMY_DATABASE_URI={settings.SQLALCHEMY_DATABASE_URI}")
+
+    if settings.MONGODB_ENABLED:
+        db = get_mongo_db()
+        migrations = await db["migrations"].find({}).to_list(length=100)
+        LoggerHelper.info("Migraciones Mongo aplicadas:")
+        for m in migrations:
+            LoggerHelper.info(f"- {m.get('name')} @ {m.get('applied_at')}")
 
 
 def main():

@@ -5,8 +5,9 @@ from server.repositories.action_repository import ActionRepository
 
 @singleton
 class ActionService:
-    def __init__(self):
-        self.__repository = ActionRepository()
+    def __init__(self, backend: str | None = None):
+        self.__backend = backend
+        self.__repository = ActionRepository(backend=backend)
 
     async def create(self, payload: CreateActionModel):
         inserted_id = await self.__repository.create(payload.model_dump())

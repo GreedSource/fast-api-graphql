@@ -11,9 +11,10 @@ from server.services.role_service import RoleService
 
 @singleton
 class UserService:
-    def __init__(self):
-        self.__repository = UserRepository()
-        self.__role_service = RoleService()
+    def __init__(self, backend: str | None = None):
+        self.__backend = backend
+        self.__repository = UserRepository(backend=backend)
+        self.__role_service = RoleService(backend=backend)
         self.__redis = RedisHelper()
         LoggerHelper.info("UserService initialized")
 
